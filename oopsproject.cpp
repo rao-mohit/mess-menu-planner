@@ -2,570 +2,413 @@
 #include <iomanip>
 #include <string>
 #include <limits>
+#include <cctype>
 
 using namespace std;
 
-// ==========================================
-// BASE CLASS: STAFF
-// ==========================================
+const int DAYS = 7;
+const int MAX_DISHES = 5;
 
-class Staff {
-
-protected:
-    int id;
+// Structure for Dish
+struct Dish {
     string name;
-    int workingDays;
-    int extraDutyDays;
+    double costPerStudent;
 
-    const double baseDailyAllowance;
-
-public:
-
-    Staff(int i, string n, int days, int extra, double base)
-        : id(i), name(n), workingDays(days),
-          extraDutyDays(extra), baseDailyAllowance(base) {}
-
-    virtual double allowance() const = 0;
-
-    virtual void display() const {
-
-        cout << "\nStaff ID        : " << id;
-        cout << "\nStaff Name      : " << name;
-        cout << "\nWorking Days    : " << workingDays;
-        cout << "\nExtra Duty Days : " << extraDutyDays;
-        cout << "\nDaily Allowance : Rs. " << baseDailyAllowance;
+    Dish() {
+        name = "";
+        costPerStudent = 0.0;
     }
 
-    int getID() const {
-        return id;
-    }
-
-    string getName() const {
-        return name;
-    }
-
-    virtual ~Staff() {}
-};
-
-
-// ==========================================
-// DOCTOR STAFF CLASS
-// ==========================================
-
-class DoctorStaff : public Staff {
-
-public:
-
-    DoctorStaff(int i, string n, int days, int extra)
-        : Staff(i, n, days, extra, 1000) {}
-
-    double allowance() const override {
-
-        return (workingDays * baseDailyAllowance)
-             + (extraDutyDays * 500);
-    }
-
-    void display() const override {
-
-        cout << "\nStaff Role        : DOCTOR";
-
-        Staff::display();
-
-        cout << "\nOn-Call Rate      : Rs. 500";
-
-        cout << "\nTotal Allowance   : Rs. "
-             << allowance() << endl;
+    Dish(string dishName, double cost) {
+        name = dishName;
+        costPerStudent = cost;
     }
 };
 
-
-// ==========================================
-// NURSE STAFF CLASS
-// ==========================================
-
-class NurseStaff : public Staff {
-
-public:
-
-    NurseStaff(int i, string n, int days, int extra)
-        : Staff(i, n, days, extra, 600) {}
-
-    double allowance() const override {
-
-        return (workingDays * baseDailyAllowance)
-             + (extraDutyDays * 300);
-    }
-
-    void display() const override {
-
-        cout << "\nStaff Role        : NURSE";
-
-        Staff::display();
-
-        cout << "\nNight Duty Rate   : Rs. 300";
-
-        cout << "\nTotal Allowance   : Rs. "
-             << allowance() << endl;
-    }
-};
-
-
-// ==========================================
-// TECHNICIAN STAFF CLASS
-// ==========================================
-
-class TechnicianStaff : public Staff {
-
-public:
-
-    TechnicianStaff(int i, string n, int days, int extra)
-        : Staff(i, n, days, extra, 500) {}
-
-    double allowance() const override {
-
-        return (workingDays * baseDailyAllowance)
-             + (extraDutyDays * 250);
-    }
-
-    void display() const override {
-
-        cout << "\nStaff Role        : TECHNICIAN";
-
-        Staff::display();
-
-        cout << "\nRisk Duty Rate    : Rs. 250";
-
-        cout << "\nTotal Allowance   : Rs. "
-             << allowance() << endl;
-    }
-};
-
-
-// ==========================================
-// ALLOWANCE DESK CLASS
-// ==========================================
-
-class AllowanceDesk {
-
+// Class for Daily Menu
+class Menu {
 private:
+    string dayName;
+    Dish dishes[MAX_DISHES];
+    int dishCount;
 
-    static const int MAX_STAFF = 5;
+public:
+    Menu(string name = "") {
+        dayName = name;
+        dishCount = 0;
+    }
 
-    Staff* staff[MAX_STAFF];
+    // Add Dish using this pointer
+    Menu& addDish(const Dish& dish) {
+        if (dishCount < MAX_DISHES) {
+            dishes[dishCount] = dish;
+            dishCount++;
+        }
 
-    int staffCount;
+        return *this;
+    }
+
+    string getDayName() const {
+        return dayName;
+    }
+
+    int getDishCount() const {
+        return dishCount;
+    }
+
+    Dish getDish(int index) const {
+        return dishes[index];
+    }
+
+    // Calculate daily cost
+    double calculateCostPerStudent() const {
+        double total = 0;
+
+        for (int i = 0; i < dishCount; i++) {
+            total += dishes[i].costPerStudent;
+        }
+
+        return total;
+    }
+
+    // Display daily menu
+    void displayMenu() const {
+        cout << "\n" << dayName << " MENU\n";
+
+        cout << "---------------------------------------------\n";
+
+        if (dishCount == 0) {
+            cout << "No dishes added.\n";
+            return;
+        }
+
+        cout << left << setw(25) << "Dish"
+             << right << setw(15) << "Cost/student\n";
+
+        cout << "---------------------------------------------\n";
+
+        for (int i = 0; i < dishCount; i++) {
+            cout << left << setw(25) << dishes[i].name
+                 << right << setw(10)
+                 << fixed << setprecision(2)
+                 << dishes[i].costPerStudent << " Rs\n";
+        }
+
+        cout << "---------------------------------------------\n";
+
+        cout << "Total cost per student: "
+             << fixed << setprecision(2)
+             << calculateCostPerStudent() << " Rs\n";
+    }
+};
+
+// Main Mess Planner Class
+class MessPlanner {
+private:
+    Menu menus[DAYS];
+
+    string dayNames[DAYS] = {
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+    };
+
+    // Compare dish names
+    bool sameName(string first, string second) const {
+
+        if (first.length() != second.length()) {
+            return false;
+        }
+
+        for (int i = 0; i < (int)first.length(); i++) {
+
+            if (tolower((unsigned char)first[i]) !=
+                tolower((unsigned char)second[i])) {
+
+                return false;
+            }
+        }
+
+        return true;
+    }
 
 public:
 
-    AllowanceDesk() {
+    MessPlanner() {
 
-        staffCount = 0;
-
-        for (int i = 0; i < MAX_STAFF; i++) {
-            staff[i] = nullptr;
+        for (int i = 0; i < DAYS; i++) {
+            menus[i] = Menu(dayNames[i]);
         }
     }
 
+    // Create Weekly Menu
+    void inputWeeklyMenus() {
 
-    // INPUT FUNCTION - STATIC
+        cout << "\n========== ENTER WEEKLY MESS MENU ==========\n";
 
-    static int getNumber(string message, int min, int max) {
+        for (int day = 0; day < DAYS; day++) {
 
-        int value;
+            int numberOfDishes;
 
-        while (true) {
+            cout << "\n" << dayNames[day] << "\n";
 
-            cout << message;
+            cout << "How many dishes (1-5)? ";
 
-            if (cin >> value) {
+            while (!(cin >> numberOfDishes) ||
+                   numberOfDishes < 1 ||
+                   numberOfDishes > MAX_DISHES) {
 
-                cin.ignore(
-                    numeric_limits<streamsize>::max(), '\n'
-                );
-
-                if (value >= min && value <= max) {
-                    return value;
-                }
-            }
-
-            else {
+                cout << "Enter a number between 1 and 5: ";
 
                 cin.clear();
 
-                cin.ignore(
-                    numeric_limits<streamsize>::max(), '\n'
-                );
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
             }
 
-            cout << "Invalid Input! Please try again.\n";
-        }
-    }
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
+            for (int i = 0; i < numberOfDishes; i++) {
 
-    // DUPLICATE ID CHECK
+                string dishName;
+                double cost;
 
-    bool isDuplicate(int id) const {
+                cout << "Enter dish " << i + 1 << " name: ";
 
-        for (int i = 0; i < staffCount; i++) {
+                getline(cin, dishName);
 
-            if (staff[i]->getID() == id) {
-                return true;
+                while (dishName.empty()) {
+
+                    cout << "Dish name cannot be empty: ";
+
+                    getline(cin, dishName);
+                }
+
+                cout << "Enter cost per student (Rs): ";
+
+                while (!(cin >> cost) || cost < 0) {
+
+                    cout << "Enter valid cost: ";
+
+                    cin.clear();
+
+                    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                }
+
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+                Dish newDish(dishName, cost);
+
+                menus[day].addDish(newDish);
             }
         }
-
-        return false;
     }
 
+    // Display Weekly Menu
+    void displayWeeklyMenu() const {
 
-    // ADD STAFF
+        cout << "\n========== WEEKLY MESS MENU ==========\n";
 
-    void addStaff() {
+        for (int i = 0; i < DAYS; i++) {
 
-        if (staffCount >= MAX_STAFF) {
-
-            cout << "\nMaximum Staff Limit Reached!\n";
-            return;
-        }
-
-        int id, days, extra, choice;
-
-        string name;
-
-        cout << "\n============================================\n";
-        cout << "              STAFF REGISTRATION\n";
-        cout << "============================================\n";
-
-        id = getNumber("Enter Staff ID: ", 1, 999999);
-
-        if (isDuplicate(id)) {
-
-            cout << "\nStaff ID Already Exists!\n";
-            return;
-        }
-
-        cout << "Enter Staff Name: ";
-        getline(cin, name);
-
-        if (name.empty()) {
-
-            cout << "\nName Cannot Be Empty!\n";
-            return;
-        }
-
-        cout << "\nSelect Staff Department:\n";
-
-        cout << "1. Doctor\n";
-        cout << "2. Nurse\n";
-        cout << "3. Technician\n";
-
-        choice = getNumber("Enter Choice: ", 1, 3);
-
-        days = getNumber(
-            "Enter Working Days (0-31): ", 0, 31
-        );
-
-        extra = getNumber(
-            "Enter Extra Duty Days: ", 0, days
-        );
-
-        if (choice == 1) {
-
-            staff[staffCount] =
-                new DoctorStaff(id, name, days, extra);
-        }
-
-        else if (choice == 2) {
-
-            staff[staffCount] =
-                new NurseStaff(id, name, days, extra);
-        }
-
-        else {
-
-            staff[staffCount] =
-                new TechnicianStaff(id, name, days, extra);
-        }
-
-        staffCount++;
-
-        cout << "\nStaff Registered Successfully!\n";
-    }
-
-
-    // VIEW ALL STAFF
-
-    void viewStaff() const {
-
-        if (staffCount == 0) {
-
-            cout << "\nNo Staff Records Available!\n";
-            return;
-        }
-
-        cout << "\n============================================\n";
-        cout << "               ALL STAFF RECORDS\n";
-        cout << "============================================\n";
-
-        for (int i = 0; i < staffCount; i++) {
-
-            cout << "\nStaff Record: " << i + 1;
-
-            cout << "\n--------------------------------------------";
-
-            staff[i]->display();
-
-            cout << "\n--------------------------------------------\n";
+            menus[i].displayMenu();
         }
     }
 
+    // Detect Repeated Dishes
+    void displayRepeatedDishes() const {
 
-    // SEARCH STAFF
+        cout << "\n========== REPEATED DISHES ==========\n";
 
-    void searchStaff() const {
+        bool foundAny = false;
 
-        if (staffCount == 0) {
+        for (int day1 = 0; day1 < DAYS; day1++) {
 
-            cout << "\nNo Staff Records Available!\n";
-            return;
-        }
+            for (int dish1 = 0;
+                 dish1 < menus[day1].getDishCount();
+                 dish1++) {
 
-        int searchID = getNumber(
-            "Enter Staff ID to Search: ", 1, 999999
-        );
+                Dish current = menus[day1].getDish(dish1);
 
-        for (int i = 0; i < staffCount; i++) {
+                bool appearedEarlier = false;
+                bool appearsAgain = false;
 
-            if (staff[i]->getID() == searchID) {
+                // Check previous dishes
+                for (int previousDay = 0;
+                     previousDay <= day1;
+                     previousDay++) {
 
-                cout << "\nStaff Found Successfully!\n";
+                    int limit = (previousDay == day1)
+                                ? dish1
+                                : menus[previousDay].getDishCount();
 
-                staff[i]->display();
+                    for (int previousDish = 0;
+                         previousDish < limit;
+                         previousDish++) {
 
-                return;
+                        if (sameName(
+                            current.name,
+                            menus[previousDay].getDish(previousDish).name)) {
+
+                            appearedEarlier = true;
+                        }
+                    }
+                }
+
+                if (appearedEarlier) {
+                    continue;
+                }
+
+                // Check future dishes
+                for (int day2 = day1; day2 < DAYS; day2++) {
+
+                    int start = (day2 == day1) ? dish1 + 1 : 0;
+
+                    for (int dish2 = start;
+                         dish2 < menus[day2].getDishCount();
+                         dish2++) {
+
+                        if (sameName(
+                            current.name,
+                            menus[day2].getDish(dish2).name)) {
+
+                            appearsAgain = true;
+                        }
+                    }
+                }
+
+                if (appearsAgain) {
+
+                    cout << "- " << current.name
+                         << " (Repeated in the week)\n";
+
+                    foundAny = true;
+                }
             }
         }
 
-        cout << "\nStaff Not Found!\n";
+        if (!foundAny) {
+            cout << "No repeated dishes found.\n";
+        }
     }
 
+    // Weekly Cost Summary
+    void displayWeeklyCostSummary() const {
 
-    // INDIVIDUAL ALLOWANCE
+        cout << "\n========== COST SUMMARY ==========\n";
 
-    void individualAllowance() const {
+        cout << left << setw(15) << "Day"
+             << right << setw(20) << "Cost per student\n";
 
-        if (staffCount == 0) {
+        cout << "-----------------------------------\n";
 
-            cout << "\nNo Staff Records Available!\n";
-            return;
+        double weeklyTotal = 0;
+
+        for (int i = 0; i < DAYS; i++) {
+
+            double dailyCost = menus[i].calculateCostPerStudent();
+
+            cout << left << setw(15) << menus[i].getDayName()
+                 << right << setw(12)
+                 << fixed << setprecision(2)
+                 << dailyCost << " Rs\n";
+
+            weeklyTotal += dailyCost;
         }
 
-        int searchID = getNumber(
-            "Enter Staff ID: ", 1, 999999
-        );
+        cout << "-----------------------------------\n";
 
-        for (int i = 0; i < staffCount; i++) {
+        cout << "Total for all 7 days: "
+             << fixed << setprecision(2)
+             << weeklyTotal << " Rs\n";
 
-            if (staff[i]->getID() == searchID) {
-
-                cout << "\n============================================\n";
-                cout << "            INDIVIDUAL ALLOWANCE\n";
-                cout << "============================================\n";
-
-                cout << "\nStaff Name: " << staff[i]->getName();
-
-                cout << "\nTotal Allowance: Rs. "
-                     << staff[i]->allowance() << endl;
-
-                return;
-            }
-        }
-
-        cout << "\nStaff ID Not Found!\n";
-    }
-
-
-    // MONTHLY REPORT
-
-    void monthlyReport() const {
-
-        if (staffCount == 0) {
-
-            cout << "\nNo Staff Records Available!\n";
-            return;
-        }
-
-        double total = 0;
-
-        cout << "\n============================================================\n";
-
-        cout << "                 MONTHLY ALLOWANCE REPORT\n";
-
-        cout << "============================================================\n";
-
-        cout << fixed << setprecision(2);
-
-        cout << left
-             << setw(12) << "Staff ID"
-             << setw(20) << "Staff Name"
-             << setw(18) << "Allowance (Rs.)"
-             << endl;
-
-        cout << "------------------------------------------------------------\n";
-
-        for (int i = 0; i < staffCount; i++) {
-
-            cout << left
-                 << setw(12) << staff[i]->getID()
-                 << setw(20) << staff[i]->getName()
-                 << setw(18) << staff[i]->allowance()
-                 << endl;
-
-            total += staff[i]->allowance();
-        }
-
-        cout << "------------------------------------------------------------\n";
-
-        cout << "\nTotal Registered Staff: " << staffCount;
-
-        cout << "\nTotal Hospital Allowance: Rs. "
-             << total << endl;
-
-        cout << "============================================================\n";
-    }
-
-
-    // TOTAL ALLOWANCE
-
-    void totalAllowance() const {
-
-        double total = 0;
-
-        for (int i = 0; i < staffCount; i++) {
-
-            total += staff[i]->allowance();
-        }
-
-        cout << "\n============================================\n";
-
-        cout << "          TOTAL HOSPITAL ALLOWANCE\n";
-
-        cout << "============================================\n";
-
-        cout << fixed << setprecision(2);
-
-        cout << "\nTotal Staff: " << staffCount;
-
-        cout << "\nTotal Allowance: Rs. "
-             << total << endl;
-
-        cout << "============================================\n";
-    }
-
-
-    // DESTRUCTOR
-
-    ~AllowanceDesk() {
-
-        for (int i = 0; i < staffCount; i++) {
-
-            delete staff[i];
-
-            staff[i] = nullptr;
-        }
+        cout << "Average daily cost: "
+             << fixed << setprecision(2)
+             << weeklyTotal / DAYS << " Rs\n";
     }
 };
 
-
-// ==========================================
-// MAIN FUNCTION
-// ==========================================
-
+// Main Function
 int main() {
 
-    AllowanceDesk desk;
+    MessPlanner planner;
 
     int choice;
 
-    cout << "\n";
-    cout << "================================================\n";
-
-    cout << "          HOSPITAL MANAGEMENT SYSTEM\n";
-
-    cout << "          STAFF DUTY ALLOWANCE ENGINE\n";
-
-    cout << "================================================\n";
-
-    cout << "\nWelcome to Hospital Staff Allowance System!\n";
-
-
     do {
 
-        cout << "\n\n";
+        cout << "\n========================================\n";
 
-        cout << "================================================\n";
+        cout << "   MESS MENU ROTATION & COST PLANNER\n";
 
-        cout << "                   MAIN MENU\n";
+        cout << "========================================\n";
 
-        cout << "================================================\n";
+        cout << "1. Enter / Create Weekly Menu\n";
 
-        cout << "\n1. Add New Staff";
+        cout << "2. Display Weekly Menu\n";
 
-        cout << "\n2. View All Staff";
+        cout << "3. Show Repeated Dishes\n";
 
-        cout << "\n3. Search Staff";
+        cout << "4. Show Cost Summary\n";
 
-        cout << "\n4. Calculate Individual Allowance";
+        cout << "5. Exit\n";
 
-        cout << "\n5. Monthly Allowance Report";
+        cout << "Enter your choice: ";
 
-        cout << "\n6. Total Hospital Allowance";
+        if (!(cin >> choice)) {
 
-        cout << "\n7. Exit";
+            cout << "Invalid input. Enter a number.\n";
 
-        cout << "\n\n================================================\n";
+            cin.clear();
 
-        choice = AllowanceDesk::getNumber(
-            "Enter Your Choice: ", 1, 7
-        );
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
+            continue;
+        }
 
         switch (choice) {
 
             case 1:
-                desk.addStaff();
+
+                planner.inputWeeklyMenus();
+
+                cout << "\nWeekly menu created successfully!\n";
+
                 break;
 
             case 2:
-                desk.viewStaff();
+
+                planner.displayWeeklyMenu();
+
                 break;
 
             case 3:
-                desk.searchStaff();
+
+                planner.displayRepeatedDishes();
+
                 break;
 
             case 4:
-                desk.individualAllowance();
+
+                planner.displayWeeklyCostSummary();
+
                 break;
 
             case 5:
-                desk.monthlyReport();
-                break;
 
-            case 6:
-                desk.totalAllowance();
-                break;
-
-            case 7:
-
-                cout << "\nThank You For Using Hospital Staff System!\n";
-
-                cout << "System Closed Successfully.\n";
+                cout << "Thank you for using Mess Menu Planner!\n";
 
                 break;
+
+            default:
+
+                cout << "Please select a valid option (1-5).\n";
         }
 
-    } while (choice != 7);
-
+    } while (choice != 5);
 
     return 0;
 }
